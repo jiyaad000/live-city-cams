@@ -20,11 +20,13 @@
   <link rel="preconnect" href="https://www.youtube-nocookie.com">
   <link rel="preconnect" href="https://api.open-meteo.com">
   <link rel="preconnect" href="https://api.rainviewer.com">
+  <link rel="preconnect" href="https://kaani.io">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 
   <style>
     :root[data-theme="dark"] {
@@ -479,6 +481,9 @@
     .card-footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .card-footer a { color: #38bdf8; text-decoration: none; flex-shrink: 0; }
     .card-footer a:hover { text-decoration: underline; }
+
+    .hls-player { position: absolute; inset: 0; }
+    .hls-player video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; pointer-events: none; }
 
     #fs-modal {
       position: fixed;
@@ -985,6 +990,7 @@
   <div id="fs-modal">
     <div id="fs-wrap" onclick="togglePlayPause(activeFsCam)">
       <div id="player-fs"></div>
+      <div id="player-fs-hls" style="display:none;"></div>
     </div>
     <div class="fs-bar">
       <button class="fs-btn" id="fs-play-btn" onclick="togglePlayPause(activeFsCam)">
@@ -1054,7 +1060,7 @@
         <p>This web dashboard operates strictly as a static front-end application hosted via GitHub Pages.</p>
         <ul>
           <li><strong>Local Browser Storage:</strong> We use browser <code>localStorage</code> exclusively for non-tracking functional preferences: remembering your theme choice (Light/Dark mode), grid layout preference (1, 2, or 3 columns), and whether you have completed or dismissed tips and tours.</li>
-          <li><strong>Third-Party Data & Embeds:</strong> Live camera feeds are loaded using YouTube's privacy-enhanced mode (<code>youtube-nocookie.com</code>). Weather metrics are retrieved from Open-Meteo, and live radar imagery is served via RainViewer API.</li>
+          <li><strong>Third-Party Data & Embeds:</strong> Live camera feeds are loaded using YouTube's privacy-enhanced mode (<code>youtube-nocookie.com</code>). Additional feeds are streamed directly from <code>kaani.io</code> (Dhiraagu). Weather metrics are retrieved from Open-Meteo, and live radar imagery is served via RainViewer API.</li>
         </ul>
 
         <h4>Terms of Service & Liability Disclaimer</h4>
@@ -1115,6 +1121,51 @@
         timelapseLink: "https://youtu.be/y6amlgzZGjg",
         lat: -0.310459,
         lon: 73.439850
+      },
+      {
+        id: 4,
+        title: "K. Male'",
+        subtitle: "K. Male' | Kaani by Dhiraagu",
+        hls: "https://kaani.io/live/cef0613c3796f_sd/video1_stream.m3u8",
+        mapLink: "https://www.google.com/maps?q=4.1750,73.5100",
+        lat: 4.1750,
+        lon: 73.5100
+      },
+      {
+        id: 5,
+        title: "Hulhumale'",
+        subtitle: "Hulhumale' | Kaani by Dhiraagu",
+        hls: "https://kaani.io/live/c7c283cbe058b_sd/video1_stream.m3u8",
+        mapLink: "https://www.google.com/maps?q=4.2105,73.5400",
+        lat: 4.2105,
+        lon: 73.5400
+      },
+      {
+        id: 6,
+        title: "B. Eydhafushi",
+        subtitle: "B. Eydhafushi | Kaani by Dhiraagu",
+        hls: "https://kaani.io/live/c1749cde3d7cd_sd/video1_stream.m3u8",
+        mapLink: "https://www.google.com/maps?q=5.1000,73.0700",
+        lat: 5.1000,
+        lon: 73.0700
+      },
+      {
+        id: 7,
+        title: "L. Gan",
+        subtitle: "L. Gan | Kaani by Dhiraagu",
+        hls: "https://kaani.io/live/c3332a0422285_sd/video1_stream.m3u8",
+        mapLink: "https://www.google.com/maps?q=1.9000,73.5300",
+        lat: 1.9000,
+        lon: 73.5300
+      },
+      {
+        id: 8,
+        title: "ADh. Dhangethi",
+        subtitle: "ADh. Dhangethi | Kaani by Dhiraagu",
+        hls: "https://kaani.io/live/c09580a7e124c_sd/video1_stream.m3u8",
+        mapLink: "https://www.google.com/maps?q=3.5920,72.9540",
+        lat: 3.5920,
+        lon: 72.9540
       }
     ];
 
@@ -1130,7 +1181,7 @@
 
     function resumeLive(id, player) {
       const cam = cameras.find(c => c.id === id);
-      if (cam && pausedAt[id] && Date.now() - pausedAt[id] > 15000) player.loadVideoById(cam.videoId);
+      if (cam && pausedAt[id] && Date.now() - pausedAt[id] > 15000) player.loadVideoById(camSource(cam));
       else player.playVideo();
       pausedAt[id] = 0;
     }
@@ -1139,7 +1190,7 @@
       const p = players[id];
       if (!p || typeof p.getPlayerState !== 'function' || activeFsCam !== null) return;
       const want = !document.hidden && cardVisible[id] !== false && !userPaused[id];
-      if (!want && p.getPlayerState() === YT.PlayerState.PLAYING) {
+      if (!want && p.getPlayerState() === 1) {
         p.pauseVideo(); autoPaused[id] = true; pausedAt[id] = Date.now(); setPlayBtn(id, false);
       } else if (want && autoPaused[id]) {
         autoPaused[id] = false; resumeLive(id, p); setPlayBtn(id, true);
@@ -1151,7 +1202,7 @@
       const p = players[id];
       if (!cam || !p || typeof p.loadVideoById !== 'function') return;
       updateCamStatus(id, 'buffering');
-      p.loadVideoById(cam.videoId);
+      p.loadVideoById(camSource(cam));
       setPlayBtn(id, true);
     }
 
@@ -1178,7 +1229,7 @@
                 </span>
               </div>
               <div class="header-right" ${isFirst ? 'id="tour-step-timelapse"' : ''}>
-                <button class="icon-btn" onclick="openTimelapseForCam(${cam.id})" title="View Time-lapse" aria-label="View time-lapse for ${cam.title}">
+                <button class="icon-btn" style="${cam.hls ? 'display:none' : ''}" onclick="openTimelapseForCam(${cam.id})" title="View Time-lapse" aria-label="View time-lapse for ${cam.title}">
                   <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </button>
                 <div class="view-modes-group">
@@ -1204,7 +1255,7 @@
             </div>
             <div class="card-footer">
               <span>${cam.subtitle}</span>
-              <a href="https://www.youtube.com/watch?v=${cam.videoId}" target="_blank">Direct Link ↗</a>
+              <a href="${cam.hls ? 'https://kaani.io/' : 'https://www.youtube.com/watch?v=' + cam.videoId}" target="_blank">${cam.hls ? 'Source ↗' : 'Direct Link ↗'}</a>
             </div>
           </div>
         `;
@@ -1271,6 +1322,8 @@
           }
         });
 
+        const pts = cameras.filter(c => c.lat && c.lon).map(c => [c.lat, c.lon]);
+        if (pts.length > 1) mapInstance.fitBounds(pts, { padding: [40, 40] });
         loadRainViewerRadar();
       } else {
         loadRainViewerRadar();
@@ -1999,6 +2052,7 @@
     }
 
     let activeFsCam = null;
+    let fsUsesHls = false;
     let idleTimer = null;
 
     function openCustomFullscreen(index) {
@@ -2014,15 +2068,30 @@
       }
 
       const camObj = cameras.find(c => c.id === index);
-      if (players['fs'] && typeof players['fs'].loadVideoById === 'function' && camObj) {
-        players['fs'].loadVideoById(camObj.videoId);
+      fsUsesHls = !!(camObj && camObj.hls);
+      const ytEl = document.getElementById('player-fs');
+      const hlsEl = document.getElementById('player-fs-hls');
+      if (ytEl) ytEl.style.display = fsUsesHls ? 'none' : '';
+      if (hlsEl) hlsEl.style.display = fsUsesHls ? 'block' : 'none';
+
+      if (fsUsesHls) {
+        if (players['fs'] && typeof players['fs'].stopVideo === 'function') players['fs'].stopVideo();
+        if (!players['fsHls']) players['fsHls'] = createHlsPlayer('player-fs-hls', camObj.hls, null, null);
+        else players['fsHls'].loadVideoById(camObj.hls);
         document.getElementById('fs-play-btn').innerHTML = PAUSE_BTN_HTML;
+      } else {
+        if (players['fsHls']) players['fsHls'].stopVideo();
+        if (players['fs'] && typeof players['fs'].loadVideoById === 'function' && camObj) {
+          players['fs'].loadVideoById(camObj.videoId);
+          document.getElementById('fs-play-btn').innerHTML = PAUSE_BTN_HTML;
+        }
       }
     }
 
     function stopFsPlayer() {
       const fsPlayer = players['fs'];
       if (fsPlayer && typeof fsPlayer.stopVideo === 'function') fsPlayer.stopVideo();
+      if (players['fsHls']) players['fsHls'].stopVideo();
     }
 
     function closeCustomFullscreen() {
@@ -2059,10 +2128,95 @@
 
     let players = {};
 
+    function camSource(cam) { return cam.hls || cam.videoId; }
+
+    // Minimal HLS player exposing the same methods the page already uses for YouTube players.
+    // States: 0 ended, 1 playing, 2 paused, 3 buffering.
+    function createHlsPlayer(boxId, url, onState, onError) {
+      const box = document.getElementById(boxId);
+      if (!box) return null;
+      box.classList.add('hls-player');
+      const video = document.createElement('video');
+      video.muted = true;
+      video.defaultMuted = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.setAttribute('muted', '');
+      box.appendChild(video);
+
+      let hls = null, src = url, recovered = false;
+      const emit = s => { if (onState) onState(s); };
+      const fail = () => { if (onError) onError(); };
+      const tryPlay = () => { const pr = video.play(); if (pr && pr.catch) pr.catch(() => {}); };
+
+      video.addEventListener('playing', () => emit(1));
+      video.addEventListener('pause', () => emit(2));
+      video.addEventListener('waiting', () => emit(3));
+      video.addEventListener('ended', () => emit(0));
+      video.addEventListener('error', fail);
+
+      function teardown() { if (hls) { hls.destroy(); hls = null; } }
+
+      function load(u) {
+        if (u) src = u;
+        teardown();
+        recovered = false;
+        if (!src) return;
+        if (window.Hls && Hls.isSupported()) {
+          hls = new Hls({ liveSyncDurationCount: 3, maxBufferLength: 15, backBufferLength: 10 });
+          hls.on(Hls.Events.ERROR, (evt, data) => {
+            if (!data.fatal) return;
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) {
+              recovered = true;
+              hls.recoverMediaError();
+              return;
+            }
+            teardown();
+            fail();
+          });
+          hls.loadSource(src);
+          hls.attachMedia(video);
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          video.src = src;
+        } else {
+          fail();
+          return;
+        }
+        tryPlay();
+      }
+
+      load();
+
+      return {
+        getPlayerState: () => (video.paused ? 2 : 1),
+        playVideo: tryPlay,
+        pauseVideo: () => video.pause(),
+        stopVideo: () => { video.pause(); teardown(); video.removeAttribute('src'); video.load(); },
+        loadVideoById: u => load(typeof u === 'string' && u ? u : undefined)
+      };
+    }
+
+    function hlsStateHandler(id, s) {
+      if (s === 1) { updateCamStatus(id, 'online'); syncPlayback(id); }
+      else if (s === 3) { updateCamStatus(id, 'buffering'); }
+    }
+
+    function initHlsPlayers() {
+      cameras.filter(c => c.hls).forEach(cam => {
+        updateCamStatus(cam.id, 'buffering');
+        players[cam.id] = createHlsPlayer(
+          `player-${cam.id}`, cam.hls,
+          s => hlsStateHandler(cam.id, s),
+          () => updateCamStatus(cam.id, 'offline')
+        );
+      });
+    }
+
     function togglePlayPause(index) {
       const targetIndex = (index === 'fs' || index === activeFsCam) ? activeFsCam : index;
       const player = players[targetIndex];
-      const fsPlayer = players['fs'];
+      const fsPlayer = activeFsCam !== null ? (fsUsesHls ? players['fsHls'] : players['fs']) : null;
       const btn = document.getElementById(`btn-play-${targetIndex}`);
       const fsBtn = document.getElementById('fs-play-btn');
 
@@ -2071,7 +2225,7 @@
       const activePlayer = (activeFsCam !== null && fsPlayer) ? fsPlayer : player;
       const state = activePlayer.getPlayerState();
 
-      if (state === YT.PlayerState.PLAYING) {
+      if (state === 1) {
         userPaused[targetIndex] = true; pausedAt[targetIndex] = Date.now();
         if (player) player.pauseVideo();
         if (fsPlayer) fsPlayer.pauseVideo();
@@ -2142,6 +2296,7 @@
       };
 
       cameras.forEach(cam => {
+        if (cam.hls) return;
         players[cam.id] = new YT.Player(`player-${cam.id}`, {
           host: 'https://www.youtube-nocookie.com',
           height: '100%',
@@ -2274,6 +2429,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      initHlsPlayers();
       checkLocalRainForCameras();
       setInterval(checkLocalRainForCameras, 60000);
 
