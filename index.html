@@ -482,6 +482,41 @@
     .card-footer a { color: #38bdf8; text-decoration: none; flex-shrink: 0; }
     .card-footer a:hover { text-decoration: underline; }
 
+    /* CCTV multiview wall */
+    body.wall-mode { overflow: hidden; padding: 0; background: #000; }
+    body.wall-mode .top-bar, body.wall-mode footer { display: none; }
+    body.wall-mode #camGrid {
+      position: fixed; inset: 0; z-index: 50; width: auto; max-width: none; margin: 0;
+      padding: 2px; gap: 2px; background: #000; transition: none;
+      grid-template-columns: var(--wall-cols); grid-template-rows: var(--wall-rows);
+      justify-content: center; align-content: center;
+    }
+    body.wall-mode .card {
+      position: relative; min-height: 0; border: 0; border-radius: 0; box-shadow: none; transition: none;
+      opacity: 1 !important; pointer-events: auto !important;
+    }
+    body.wall-mode .card.theater-mode { max-width: none; margin: 0; grid-column: auto; }
+    body.wall-mode .card-footer, body.wall-mode .header-right,
+    body.wall-mode .map-icon, body.wall-mode .stream-overlay-btn { display: none !important; }
+    body.wall-mode .card-header {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 6; padding: 6px 10px;
+      background: none; border: 0; pointer-events: none; justify-content: center;
+    }
+    body.wall-mode .card-title-wrap {
+      font-size: 0.8rem; color: #fff; background: rgba(0,0,0,0.55); padding: 2px 10px; border-radius: 999px;
+    }
+    body.wall-mode [id^="rain-badge-"] { display: none !important; }
+    body.wall-mode .wrap iframe { transform: translateY(5px); } /* centre the picture in its tile */
+    body.wall-mode .wrap { flex: 1; min-height: 0; height: 100%; padding-top: 0; }
+    #wall-bar {
+      display: none; position: fixed; top: 10px; right: 10px; z-index: 60; align-items: center; gap: 8px;
+      padding: 6px 6px 6px 12px; background: rgba(2, 6, 23, 0.82); border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px; backdrop-filter: blur(6px); color: #e2e8f0; font-size: 0.8rem; transition: opacity 0.3s;
+    }
+    body.wall-mode #wall-bar { display: flex; }
+    #wall-bar.hide { opacity: 0; pointer-events: none; }
+    #wall-bar .action-btn { color: #e2e8f0; background: rgba(255,255,255,0.1); }
+
     .hls-player { position: absolute; inset: 0; }
     .hls-player video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; pointer-events: none; }
 
@@ -910,6 +945,10 @@
       </div>
 
       <div class="controls">
+        <button class="action-btn" onclick="openWall()" title="CCTV-style multiview: all cameras on one screen">
+          <span>▦ Multiview</span>
+        </button>
+
         <button class="action-btn" id="mapViewBtn" onclick="openMapModal()" title="View Interactive Map & Radar">
           <span>🗺️ Map View</span>
         </button>
@@ -948,6 +987,12 @@
   </header>
 
   <main class="grid" id="camGrid"></main>
+
+  <div id="wall-bar">
+    <span>Multiview · click a camera to enlarge</span>
+    <button class="action-btn" id="wall-fs-btn" onclick="toggleWallFullscreen()">⛶ Fullscreen</button>
+    <button class="action-btn" onclick="exitWall()">✕ Exit</button>
+  </div>
 
   <div id="map-modal" onclick="closeMapModal()">
     <div class="map-card" onclick="event.stopPropagation()">
@@ -2111,6 +2156,88 @@
       if (!document.fullscreenElement) {
         document.getElementById('fs-modal').classList.remove('active');
         if (activeFsCam !== null) stopFsPlayer();
+        activeFsCam = null;
+      }
+    });
+
+    // ---- CCTV multiview wall ----
+    let wallScrollY = 0, wallPingTimer = null;
+
+    // Each tile gets the shape of its own picture: YouTube cams are ~2.2:1, kaani cams are 16:9.
+    const WALL_GAP = 2, WALL_PAD = 2, YT_ASPECT = 2.2;
+    function layoutWall() {
+      const grid = document.getElementById('camGrid');
+      const n = cameras.length, W = window.innerWidth, H = window.innerHeight;
+      let best = null;
+      for (let c = 1; c <= n; c++) {
+        const rowAspects = [];
+        for (let i = 0; i < n; i += c) {
+          rowAspects.push(Math.min(...cameras.slice(i, i + c).map(cam => cam.hls ? 16 / 9 : YT_ASPECT)));
+        }
+        let colW = (W - 2 * WALL_PAD - (c - 1) * WALL_GAP) / c;
+        const availH = H - 2 * WALL_PAD - (rowAspects.length - 1) * WALL_GAP;
+        const needH = rowAspects.reduce((sum, a) => sum + colW / a, 0);
+        if (needH > availH) colW *= availH / needH;
+        if (!best || colW > best.colW + 1) best = { c, colW, rowAspects };
+      }
+      grid.style.setProperty('--wall-cols', `repeat(${best.c}, ${Math.floor(best.colW)}px)`);
+      grid.style.setProperty('--wall-rows', best.rowAspects.map(a => Math.floor(best.colW / a) + 'px').join(' '));
+    }
+
+    function wallPing() {
+      const bar = document.getElementById('wall-bar');
+      if (!bar || !document.body.classList.contains('wall-mode')) return;
+      bar.classList.remove('hide');
+      clearTimeout(wallPingTimer);
+      if (window.matchMedia('(hover: none)').matches) return;
+      wallPingTimer = setTimeout(() => bar.classList.add('hide'), 3500);
+    }
+
+    function openWall() {
+      wallScrollY = window.scrollY;
+      document.querySelectorAll('.card.theater-mode').forEach(c => c.classList.remove('theater-mode'));
+      document.getElementById('camGrid').classList.remove('has-theater');
+      document.body.classList.add('wall-mode');
+      document.getElementById('wall-fs-btn').style.display = document.documentElement.requestFullscreen ? '' : 'none';
+      layoutWall();
+      wallPing();
+    }
+
+    function exitWall() {
+      if (document.fullscreenElement && activeFsCam === null) document.exitFullscreen().catch(() => {});
+      document.body.classList.remove('wall-mode');
+      window.scrollTo(0, wallScrollY);
+    }
+
+    function toggleWallFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else document.documentElement.requestFullscreen().catch(() => {});
+    }
+
+    document.getElementById('camGrid').addEventListener('click', e => {
+      if (!document.body.classList.contains('wall-mode') || e.target.closest('button, a')) return;
+      const card = e.target.closest('.card');
+      if (!card) return;
+      e.stopPropagation();
+      e.preventDefault();
+      openCustomFullscreen(parseInt(card.id.replace('card-', ''), 10));
+    }, true);
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.body.classList.contains('wall-mode') && activeFsCam === null && !document.fullscreenElement) exitWall();
+    }, true);
+
+    ['mousemove', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, wallPing, { passive: true }));
+    window.addEventListener('resize', () => { if (document.body.classList.contains('wall-mode')) layoutWall(); });
+
+    document.addEventListener('fullscreenchange', () => {
+      const fsBtn = document.getElementById('wall-fs-btn');
+      if (fsBtn) fsBtn.textContent = document.fullscreenElement ? '⤓ Exit fullscreen' : '⛶ Fullscreen';
+      // Esc from a single-camera fullscreen can drop back to the wall's fullscreen; close the camera view too
+      const el = document.fullscreenElement;
+      if (activeFsCam !== null && el && el.id !== 'fs-modal') {
+        document.getElementById('fs-modal').classList.remove('active');
+        stopFsPlayer();
         activeFsCam = null;
       }
     });
