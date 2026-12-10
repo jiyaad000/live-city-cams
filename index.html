@@ -801,9 +801,11 @@
       .brand-group { width: 100%; justify-content: space-between; }
       .header-right-group { width: 100%; flex-direction: column; align-items: stretch; gap: 10px; }
       .weather-badge { width: 100%; justify-content: space-between; }
-      .controls { width: 100%; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
-      #tour-step-controls { display: flex; align-items: center; gap: 6px; flex: 1; }
-      .action-btn { flex: 1; justify-content: center; padding: 8px 6px; font-size: 0.8rem; white-space: nowrap; }
+      .controls { width: 100%; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      #tour-step-controls { display: flex; align-items: center; gap: 6px; flex: 1 1 auto; }
+      .action-btn { flex: 1 1 auto; justify-content: center; padding: 8px 6px; font-size: 0.8rem; white-space: nowrap; }
+      .top-bar { min-width: 0; max-width: 100%; }
+      body { overflow-x: hidden; }
       .layout-btn:nth-child(3) { display: none !important; }
       .grid { gap: 14px; }
       .grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
