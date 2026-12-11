@@ -1241,6 +1241,7 @@
       {
         id: 9,
         mms: ["HDH.Kulhudhuffushi", "HDh.Kulhudhuffushi"],
+        forecastIsNoData: true, // badge shows "No data" while the AWS only has a forecast; the popup still shows it
         atoll: "HDH",
         title: "HDh. Kulhudhuffushi",
         subtitle: "HDh. Kulhudhuffushi | Kaani by Dhiraagu",
@@ -1605,7 +1606,7 @@
       const m = w.mms;
       let source = w.unavailable ? 'Weather data unavailable' + (w.problem ? ' — ' + w.problem : '')
         : (m ? m.attribution : 'Model forecast, not a measurement (no Met Service station data for this island)');
-      if (!m && cam.mms && !w.unavailable) source = `Met Service data unavailable (${mmsProblem[mmsKey(cam)] || w.mmsReason || 'no reading'}) — showing model forecast. ` + source;
+      if (!m && cam.mms && !w.unavailable) source = `Met Service data unavailable (${mmsProblem[mmsKey(cam)] || w.mmsReason || 'no reading'}) — showing Open-Meteo model data instead, and switching back automatically once the station reports. Model data, not a measurement.`;
       const a = topAlertFor(cam.atoll);
       return { source, alert: a ? { level: a.level_color, text: `${a.headline}: ${a.description}` } : null };
     }
@@ -1619,7 +1620,7 @@
       const hr = new Date().getHours();
       const isNight = hr >= 18 || hr < 6;
       let text, tone;
-      if (w.unavailable) {
+      if (w.unavailable || (cam.forecastIsNoData && m && m.forecast)) {
         text = '⚠️ No data'; tone = 'dry';
       } else {
         const fc = !!(m && m.forecast);
