@@ -524,15 +524,6 @@
     #wall-bar.hide { opacity: 0; pointer-events: none; }
     #wall-bar .action-btn { color: #e2e8f0; background: rgba(255,255,255,0.1); }
 
-#wall-windy { display: none; }
-    body.wall-mode #wall-windy { display: block; position: relative; min-height: 0; background: #000; overflow: hidden; }
-    .windy-link {
-      position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 10px; border-radius: 999px;
-      background: rgba(0,0,0,0.6); color: #fff; font-size: 0.75rem; text-decoration: none;
-    }
-    .windy-link:hover { background: rgba(0,0,0,0.85); }
-    #wall-windy iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-
     .hls-player { position: absolute; inset: 0; }
     .hls-player video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; pointer-events: none; }
 
@@ -1246,6 +1237,17 @@
         mapLink: "https://www.google.com/maps?q=3.5920,72.9540",
         lat: 3.5920,
         lon: 72.9540
+      },
+      {
+        id: 9,
+        mms: ["HDH.Kulhudhuffushi", "HDh.Kulhudhuffushi"],
+        atoll: "HDH",
+        title: "HDh. Kulhudhuffushi",
+        subtitle: "HDh. Kulhudhuffushi | Kaani by Dhiraagu",
+        hls: "https://kaani.io/live/c959e581100ec_sd/video1_stream.m3u8",
+        mapLink: "https://www.google.com/maps?q=6.6222,73.0700",
+        lat: 6.6222,
+        lon: 73.0700
       }
     ];
 
@@ -2397,24 +2399,9 @@
 
     // Each tile gets the shape of its own picture: YouTube cams are ~2.2:1, kaani cams are 16:9.
     const WALL_GAP = 2, WALL_PAD = 2, YT_ASPECT = 2.2;
-    // Windy.com map shown in the last tile. Change overlay= to: wind, rain, radar, satellite, waves, clouds, temp, pressure
-    const WINDY_URL = 'https://embed.windy.com/embed2.html?lat=4.5&lon=72.6&zoom=6&level=surface&overlay=wind&product=ecmwf&menu=&message=true&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=default&metricTemp=default&radarRange=-1';
-    // Windy's embeds can't show the hurricane tracker, so this link opens it on windy.com (update or remove after the storm)
-    const WINDY_TRACKER_URL = 'https://www.windy.com/-Hurricane-tracker/hurricanes/kaani?waves,4.684,71.711,6';
-    function setWindy(on) {
-      let tile = document.getElementById('wall-windy');
-      if (!tile) {
-        tile = document.createElement('div');
-        tile.id = 'wall-windy';
-        tile.innerHTML = '<iframe title="Windy.com weather map" allowfullscreen></iframe>' +
-          '<a class="windy-link" href="' + WINDY_TRACKER_URL + '" target="_blank" rel="noopener">🌀 Hurricane tracker ↗</a>';
-        document.getElementById('camGrid').appendChild(tile);
-      }
-      tile.querySelector('iframe').src = on ? WINDY_URL : 'about:blank';
-    }
     function layoutWall() {
       const grid = document.getElementById('camGrid');
-      const aspects = [...cameras.map(cam => cam.hls ? 16 / 9 : YT_ASPECT), 16 / 9]; // last one = Windy tile
+      const aspects = cameras.map(cam => cam.hls ? 16 / 9 : YT_ASPECT);
       const n = aspects.length, W = window.innerWidth, H = window.innerHeight;
       let best = null;
       for (let c = 1; c <= n; c++) {
@@ -2437,7 +2424,6 @@
       if (!bar || !document.body.classList.contains('wall-mode')) return;
       bar.classList.remove('hide');
       clearTimeout(wallPingTimer);
-      if (window.matchMedia('(hover: none)').matches) return;
       wallPingTimer = setTimeout(() => bar.classList.add('hide'), 3500);
     }
 
@@ -2447,7 +2433,6 @@
       document.getElementById('camGrid').classList.remove('has-theater');
       document.body.classList.add('wall-mode');
       document.getElementById('wall-fs-btn').style.display = document.documentElement.requestFullscreen ? '' : 'none';
-      setWindy(true);
       layoutWall();
       wallPing();
     }
@@ -2455,7 +2440,6 @@
     function exitWall() {
       if (document.fullscreenElement && activeFsCam === null) document.exitFullscreen().catch(() => {});
       document.body.classList.remove('wall-mode');
-      setWindy(false);
       window.scrollTo(0, wallScrollY);
     }
 
@@ -2470,6 +2454,7 @@
       if (!card) return;
       e.stopPropagation();
       e.preventDefault();
+      if (wallTapRevealed) { wallTapRevealed = false; return; } // first tap just brings the bar back
       openCustomFullscreen(parseInt(card.id.replace('card-', ''), 10));
     }, true);
 
@@ -2477,6 +2462,12 @@
       if (e.key === 'Escape' && document.body.classList.contains('wall-mode') && activeFsCam === null && !document.fullscreenElement) exitWall();
     }, true);
 
+    let wallTapRevealed = false;
+    document.addEventListener('pointerdown', e => {
+      const bar = document.getElementById('wall-bar');
+      wallTapRevealed = e.pointerType === 'touch' && document.body.classList.contains('wall-mode') &&
+        bar && bar.classList.contains('hide');
+    }, { capture: true, passive: true });
     ['mousemove', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, wallPing, { passive: true }));
     window.addEventListener('resize', () => { if (document.body.classList.contains('wall-mode')) layoutWall(); });
 
