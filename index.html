@@ -2,15 +2,15 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <title>Fuvahmulah City Cams</title>
+  <title>Maldives Live Cams</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0f19">
-  <meta name="description" content="Live city cameras around Fuvahmulah with local weather and marine conditions.">
+  <meta name="description" content="Live camera views across the Maldives (Fuvahmulah, Malé, Hulhumalé, Eydhafushi, Gan, Dhangethi, Kulhudhuffushi) with official Met Service weather and warnings.">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://jiyaad000.github.io/live-city-cams/">
 
-  <meta property="og:title" content="Fuvahmulah City Cams — Live Views & Weather">
-  <meta property="og:description" content="Real-time live city cameras around Fuvahmulah with local weather and marine condition graphs.">
+  <meta property="og:title" content="Maldives Live Cams — Live Views, Weather & Warnings">
+  <meta property="og:description" content="Real-time live cameras across the Maldives with weather from the Maldives Meteorological Service.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://jiyaad000.github.io/live-city-cams/">
   <meta name="twitter:card" content="summary_large_image">
@@ -524,7 +524,7 @@
     #wall-bar.hide { opacity: 0; pointer-events: none; }
     #wall-bar .action-btn { color: #e2e8f0; background: rgba(255,255,255,0.1); }
 
-    .hls-player { position: absolute; inset: 0; }
+.hls-player { position: absolute; inset: 0; }
     .hls-player video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; pointer-events: none; }
 
     #fs-modal {
@@ -834,6 +834,24 @@
     }
     .rotate-hint button { background: transparent; border: none; color: var(--text-muted); font-size: 1rem; padding: 4px 8px; cursor: pointer; }
     @media (max-width: 600px) and (orientation: portrait) { .rotate-hint.show { display: flex; } }
+    @media (max-width: 600px), (max-height: 500px) and (orientation: landscape) {
+      .top-bar { padding: 8px 10px; gap: 8px; margin-bottom: 10px; }
+      .brand-group { gap: 8px; }
+      .brand { gap: 8px; }
+      .brand-icon svg { width: 32px; height: 32px; }
+      .brand-text { gap: 0; }
+      .brand-text p { display: none; }
+      .brand-text h1 { font-size: 1rem; gap: 8px; }
+      .live-badge { font-size: 0.62rem; padding: 2px 8px; }
+      .header-right-group { gap: 8px; }
+      .weather-badge { font-size: 0.74rem; padding: 5px 8px; gap: 8px; }
+      .weather-info { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .time-info { font-size: 0.72rem; flex-shrink: 0; }
+      .action-btn { padding: 7px 8px; font-size: 0.78rem; }
+      .action-btn .lbl, .action-btn .lbl-x { display: none; }
+      .rotate-hint { padding: 4px 8px; font-size: 0.72rem; }
+      .rotate-hint button { padding: 2px 6px; }
+    }
     @media (max-height: 500px) {
       #tour-overlay { padding: 8px; }
       #tour-overlay.mobile-bottom { padding-bottom: 8px; }
@@ -900,10 +918,10 @@
         </div>
         <div class="brand-text">
           <h1>
-            <span>Fuvahmulah City Cams</span>
+            <span>Maldives Live Cams</span>
             <span class="live-badge"><span class="live-dot"></span>LIVE</span>
           </h1>
-          <p>Real-Time Views Around Fuvahmulah</p>
+          <p>Real-Time Views Across the Maldives</p>
         </div>
       </div>
     </div>
@@ -917,9 +935,10 @@
 
       <div class="weather-popup" id="weatherPopup" onclick="event.stopPropagation()">
         <div class="popup-header-banner">
-          <h3>🏝️ Fuvahmulah Island Overview & Marine Conditions</h3>
+          <h3 id="popupTitle">🏝️ Island Overview & Marine Conditions</h3>
           <span>General Island Forecast</span>
         </div>
+        <div id="placePicker" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
         <div class="popup-top-section">
           <div class="popup-left">
             <div class="popup-top-date" id="popupDate">Today</div>
@@ -954,17 +973,17 @@
       </div>
 
       <div class="controls">
-        <button class="action-btn" onclick="openWall()" title="CCTV-style multiview: all cameras on one screen">
+        <button class="action-btn" id="multiviewBtn" onclick="openWall()" title="CCTV-style multiview: all cameras on one screen">
           <span>▦ Multiview</span>
         </button>
 
         <button class="action-btn" id="mapViewBtn" onclick="openMapModal()" title="View Interactive Map & Radar">
-          <span>🗺️ Map View</span>
+          <span>🗺️ Map<span class="lbl-x"> View</span></span>
         </button>
 
         <div id="tour-step-controls">
           <button class="action-btn" onclick="startTour()" title="Quick Tour">
-            <span>📍 Quick Tour</span>
+            <span>📍<span class="lbl"> Quick Tour</span></span>
           </button>
           <button class="action-btn" onclick="toggleTheme()" title="Toggle Theme">
             <span id="themeIcon">☀️</span>
@@ -984,7 +1003,7 @@
 
         <button class="action-btn" onclick="location.reload()">
           <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-          Refresh All
+          <span class="lbl">Refresh All</span>
         </button>
       </div>
     </div>
@@ -1008,7 +1027,7 @@
   <div id="map-modal" onclick="closeMapModal()">
     <div class="map-card" onclick="event.stopPropagation()">
       <div class="map-header">
-        <h3 style="font-size: 1.1rem; color: var(--text-main);">📍 Fuvahmulah Live Camera Map & Rain Radar</h3>
+        <h3 style="font-size: 1.1rem; color: var(--text-main);">📍 Live Camera Map & Rain Radar</h3>
         <button onclick="closeMapModal()" class="timelapse-btn" title="Close">✕</button>
       </div>
       <div id="map"></div>
@@ -1064,8 +1083,8 @@
         <span class="tour-step-indicator" id="tourIndicator">Step 1 of 7</span>
         <button class="tour-skip" onclick="endTour()">Skip Tour</button>
       </div>
-      <div class="tour-title" id="tourTitle">Welcome to Fuvahmulah City Cams!</div>
-      <div class="tour-body" id="tourBody">Get a live look around the island with real-time weather and marine conditions. Let's take a quick tour of the features!</div>
+      <div class="tour-title" id="tourTitle">Welcome to Maldives Live Cams!</div>
+      <div class="tour-body" id="tourBody">Get a live look at islands across the Maldives, with official weather and warnings. Let's take a quick tour of the features!</div>
       <div class="tour-footer">
         <button class="tour-btn-back" id="tourBackBtn" onclick="prevTourStep()" style="display:none;">Back</button>
         <div></div>
@@ -1116,14 +1135,14 @@
         <p>This web dashboard operates strictly as a static front-end application hosted via GitHub Pages.</p>
         <ul>
           <li><strong>Local Browser Storage:</strong> We use browser <code>localStorage</code> exclusively for non-tracking functional preferences: remembering your theme choice (Light/Dark mode), grid layout preference (1, 2, or 3 columns), and whether you have completed or dismissed tips and tours.</li>
-          <li><strong>Third-Party Data & Embeds:</strong> Live camera feeds are loaded using YouTube's privacy-enhanced mode (<code>youtube-nocookie.com</code>). Additional feeds are streamed directly from <code>kaani.io</code> (Dhiraagu). Current conditions and warnings come from the Maldives Meteorological Service (<code>interlink.meteorology.gov.mv</code>). Weather metrics are retrieved from Open-Meteo, and live radar imagery is served via RainViewer API.</li>
+          <li><strong>Third-Party Data & Embeds:</strong> Live camera feeds are loaded using YouTube's privacy-enhanced mode (<code>youtube-nocookie.com</code>). Additional feeds are streamed directly from <code>kaani.io</code> (Dhiraagu). Current conditions and warnings come from the Maldives Meteorological Service (<code>interlink.meteorology.gov.mv</code>). Backup forecast data comes from Open-Meteo, and live radar imagery is served via RainViewer API.</li>
         </ul>
 
         <h4>Terms of Service & Liability Disclaimer</h4>
         <p>This dashboard is an independent community project developed for public viewing and informational purposes.</p>
         <ul>
-          <li><strong>Non-Affiliation:</strong> This dashboard is independent and is not officially affiliated with, operated by, or endorsed by the Fuvahmulah City Council, Dhiraagu, Open-Meteo, or RainViewer. All camera feeds belong to their respective original owners.</li>
-          <li><strong>As-Is Basis:</strong> All camera video streams, weather forecasts, marine heights, and radar overlays are provided "as-is" without representations or warranties regarding uptime or accuracy.</li>
+          <li><strong>Non-Affiliation:</strong> This dashboard is independent and is not officially affiliated with, operated by, or endorsed by the Fuvahmulah City Council, Dhiraagu, the Maldives Meteorological Service, Open-Meteo, or RainViewer. All camera feeds belong to their respective original owners.</li>
+          <li><strong>As-Is Basis:</strong> All camera video streams, weather readings, warnings, forecasts, marine heights, and radar overlays are provided "as-is" without representations or warranties regarding uptime or accuracy. This is not an official warning service: during severe weather, always follow the Maldives Meteorological Service and the National Disaster Management Authority.</li>
         </ul>
 
         <h4>Contact & Support</h4>
@@ -1134,11 +1153,11 @@
 
   <footer>
     <div class="footer-top">
-      <span>Public Live Stream Cameras by <a href="https://fuvahmulah.gov.mv/en/media/city-cam" target="_blank" class="council-link">Fuvahmulah City Council</a> & Dhiraagu</span>
+      <span>Public live camera streams from <a href="https://fuvahmulah.gov.mv/en/media/city-cam" target="_blank" class="council-link">Fuvahmulah City Council</a> and Dhiraagu (<a href="https://kaani.io/" target="_blank" class="council-link">Kaani</a>)</span>
       <span>Hosted via GitHub Pages</span>
     </div>
     <div class="footer-bottom">
-      Independent Community Dashboard • Not affiliated with or endorsed by Fuvahmulah City Council or Dhiraagu. • Radar data by <a href="https://www.rainviewer.com/" target="_blank" class="council-link">RainViewer</a> • <a href="javascript:void(0)" onclick="openLegalModal()" class="council-link">Privacy & Terms</a>
+      Independent Community Dashboard • Not affiliated with or endorsed by Fuvahmulah City Council, Dhiraagu or the Maldives Meteorological Service. • Weather & warnings: <a href="https://v2.meteorology.gov.mv/" target="_blank" class="council-link">Maldives Meteorological Service</a> • Radar data by <a href="https://www.rainviewer.com/" target="_blank" class="council-link">RainViewer</a> • <a href="javascript:void(0)" onclick="openLegalModal()" class="council-link">Privacy & Terms</a>
     </div>
   </footer>
 
@@ -1191,9 +1210,9 @@
         title: "K. Male'",
         subtitle: "K. Male' | Kaani by Dhiraagu",
         hls: "https://kaani.io/live/cef0613c3796f_sd/video1_stream.m3u8",
-        mapLink: "https://www.google.com/maps?q=4.1750,73.5100",
-        lat: 4.1750,
-        lon: 73.5100
+        mapLink: "https://maps.app.goo.gl/6egyxCwnPonm3EGp8",
+        lat: 4.1724205,
+        lon: 73.501915
       },
       {
         id: 5,
@@ -1202,9 +1221,9 @@
         title: "Hulhumale'",
         subtitle: "Hulhumale' | Kaani by Dhiraagu",
         hls: "https://kaani.io/live/c7c283cbe058b_sd/video1_stream.m3u8",
-        mapLink: "https://www.google.com/maps?q=4.2105,73.5400",
-        lat: 4.2105,
-        lon: 73.5400
+        mapLink: "https://maps.app.goo.gl/Q9xQ2NsJoe3XEpfa9",
+        lat: 4.2209731,
+        lon: 73.5462443
       },
       {
         id: 6,
@@ -1213,9 +1232,9 @@
         title: "B. Eydhafushi",
         subtitle: "B. Eydhafushi | Kaani by Dhiraagu",
         hls: "https://kaani.io/live/c1749cde3d7cd_sd/video1_stream.m3u8",
-        mapLink: "https://www.google.com/maps?q=5.1000,73.0700",
-        lat: 5.1000,
-        lon: 73.0700
+        mapLink: "https://maps.app.goo.gl/khZLM4BdZyr2wwwi7",
+        lat: 5.105492,
+        lon: 73.068817
       },
       {
         id: 7,
@@ -1223,32 +1242,30 @@
         title: "L. Gan",
         subtitle: "L. Gan | Kaani by Dhiraagu",
         hls: "https://kaani.io/live/c3332a0422285_sd/video1_stream.m3u8",
-        mapLink: "https://www.google.com/maps?q=1.9000,73.5300",
-        lat: 1.9000,
-        lon: 73.5300
+        mapLink: "https://maps.app.goo.gl/df7CoB49NkoFqLUF7",
+        lat: 1.920974,
+        lon: 73.547759
       },
       {
         id: 8,
         mms: ["ADH.Dhan'gethi", "ADH.Dhangethi", "ADh.Dhangethi"],
         atoll: "ADH",
-        title: "ADh. Dhangethi",
+        title: "ADH. Dhangethi",
         subtitle: "ADh. Dhangethi | Kaani by Dhiraagu",
         hls: "https://kaani.io/live/c09580a7e124c_sd/video1_stream.m3u8",
-        mapLink: "https://www.google.com/maps?q=3.5920,72.9540",
-        lat: 3.5920,
-        lon: 72.9540
+        mapLink: "https://maps.app.goo.gl/NtMupP7dd8G2uUf59",
+        lat: 3.610422,
+        lon: 72.956378
       },
       {
         id: 9,
-        mms: ["HDH.Kulhudhuffushi", "HDh.Kulhudhuffushi"],
-        forecastIsNoData: true, // badge shows "No data" while the AWS only has a forecast; the popup still shows it
         atoll: "HDH",
-        title: "HDh. Kulhudhuffushi",
-        subtitle: "HDh. Kulhudhuffushi | Kaani by Dhiraagu",
+        title: "HDH. Kulhudhuffushi",
+        subtitle: "HDH. Kulhudhuffushi | Kaani by Dhiraagu",
         hls: "https://kaani.io/live/c959e581100ec_sd/video1_stream.m3u8",
-        mapLink: "https://www.google.com/maps?q=6.6222,73.0700",
-        lat: 6.6222,
-        lon: 73.0700
+        mapLink: "https://maps.app.goo.gl/Yyx8ubCwoKgfSQt27",
+        lat: 6.623417,
+        lon: 73.071810
       }
     ];
 
@@ -1480,7 +1497,7 @@
     const MMS_TTL = 10 * 60 * 1000;
     const MMS_ICONS = { rain: '🌧️', thunderstorm: '⛈️', cloudy: '☁️', sunny: '☀️', night: '🌙' };
     const MMS_LEVELS = {
-      white: { emoji: '⚪', color: '#e2e8f0' }, yellow: { emoji: '🟡', color: '#facc15' },
+      green: { emoji: '🟢', color: '#4ade80' }, white: { emoji: '⚪', color: '#e2e8f0' }, yellow: { emoji: '🟡', color: '#facc15' },
       orange: { emoji: '🟠', color: '#fb923c' }, red: { emoji: '🔴', color: '#f87171' }
     };
     const mmsCache = {};
@@ -1558,7 +1575,7 @@
     function topAlertFor(atoll) {
       const now = Date.now();
       return Object.values(mmsAlertStore)
-        .filter(a => (a.atolls || []).includes(atoll) && Date.parse(a.expires) > now)
+        .filter(a => a.level_color !== 'green' && (a.atolls || []).includes(atoll) && Date.parse(a.expires) > now)
         .sort((x, y) => y.level_rank - x.level_rank)[0] || null;
     }
 
@@ -1606,7 +1623,7 @@
       const m = w.mms;
       let source = w.unavailable ? 'Weather data unavailable' + (w.problem ? ' — ' + w.problem : '')
         : (m ? m.attribution : 'Model forecast, not a measurement (no Met Service station data for this island)');
-      if (!m && cam.mms && !w.unavailable) source = `Met Service data unavailable (${mmsProblem[mmsKey(cam)] || w.mmsReason || 'no reading'}) — showing Open-Meteo model data instead, and switching back automatically once the station reports. Model data, not a measurement.`;
+      if (!m && cam.mms && !w.unavailable) source = `Met Service data unavailable (${mmsProblem[mmsKey(cam)] || w.mmsReason || 'no reading'}) — showing model forecast. ` + source;
       const a = topAlertFor(cam.atoll);
       return { source, alert: a ? { level: a.level_color, text: `${a.headline}: ${a.description}` } : null };
     }
@@ -1620,11 +1637,11 @@
       const hr = new Date().getHours();
       const isNight = hr >= 18 || hr < 6;
       let text, tone;
-      if (w.unavailable || (cam.forecastIsNoData && m && m.forecast)) {
+      if (w.unavailable) {
         text = '⚠️ No data'; tone = 'dry';
       } else {
         const fc = !!(m && m.forecast);
-        if (w.isRaining) { text = fc ? '🌧️ Rain expected' : `🌧️ Rain (${w.rainAmount} mm/h)`; tone = (!fc && w.rainAmount >= 7.6) ? 'heavy' : 'rain'; }
+        if (w.isRaining) { text = fc ? '🌧️ Rain expected' : `🌧️ Rain${w.rainAmount > 0 ? ` (${w.rainAmount} mm/h)` : ''}`; tone = (!fc && w.rainAmount >= 7.6) ? 'heavy' : 'rain'; }
         else if (m && m.mph >= 25) { text = '💨 Windy'; tone = 'wind'; }
         else { text = (m && /cloud/i.test(m.icon)) ? '☁️ Cloudy' : (isNight ? '🌙 Dry' : '☀️ Dry'); if (fc) text += ' (forecast)'; tone = 'dry'; }
         text += m ? ` · ${Math.round(m.mph)} mph` : ' · model';
@@ -2087,7 +2104,7 @@
 
     function updateClock() {
       const now = new Date();
-      const timeString = now.toLocaleTimeString('en-US', { timeZone: 'Indian/Maldives', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+      const timeString = now.toLocaleTimeString('en-US', { timeZone: 'Indian/Maldives', hour: '2-digit', minute: '2-digit', ...(window.matchMedia('(max-width: 600px)').matches ? {} : { second: '2-digit' }), hour12: true });
       document.getElementById('timeContent').textContent = `⏰ ${timeString}`;
     }
     setInterval(updateClock, 1000);
@@ -2156,13 +2173,46 @@
       return html;
     }
 
-    async function applyHeaderMms() {
-      const d = await getMms('GN.Fuvahmulah');
+    // Places for the header weather. Those with an `mms` code use Met Service data; the rest use the model forecast.
+    const weatherPlaces = [
+      { name: 'Fuvahmulah', mms: 'GN.Fuvahmulah', lat: -0.3, lon: 73.42 },
+      { name: 'Malé', mms: 'K.Male', lat: 4.1724, lon: 73.5019 },
+      { name: 'Hulhumalé', mms: 'K.Hulhumale', lat: 4.2210, lon: 73.5462 },
+      { name: 'Eydhafushi', mms: 'B.Eydhafushi', lat: 5.1055, lon: 73.0688 },
+      { name: 'Dhangethi', mms: ["ADH.Dhan'gethi", 'ADH.Dhangethi', 'ADh.Dhangethi'], lat: 3.6104, lon: 72.9564 },
+      { name: 'Gan', lat: 1.9210, lon: 73.5478 },
+      { name: 'Kulhudhuffushi', lat: 6.6234, lon: 73.0718 }
+    ];
+    let weatherRun = 0;
+    function currentWeatherPlace() {
+      const saved = storageGet('weatherPlace');
+      return weatherPlaces.find(x => x.name === saved) || weatherPlaces[0];
+    }
+    function renderPlacePicker() {
+      const cur = currentWeatherPlace();
+      const box = document.getElementById('placePicker');
+      box.textContent = '';
+      weatherPlaces.forEach(pl => {
+        const b = document.createElement('button');
+        const on = pl === cur;
+        b.type = 'button';
+        b.textContent = pl.name + (pl.mms ? '' : ' *');
+        b.title = pl.mms ? 'Maldives Meteorological Service' : 'Model forecast (no Met Service station data)';
+        b.style.cssText = `padding:4px 10px; border-radius:999px; font-size:0.75rem; cursor:pointer; border:1px solid ${on ? '#38bdf8' : 'var(--border-color)'}; background:${on ? 'rgba(56,189,248,0.18)' : 'transparent'}; color:${on ? '#38bdf8' : 'var(--text-sub)'};`;
+        b.onclick = () => { storageSet('weatherPlace', pl.name); renderPlacePicker(); fetchWeather(); };
+        box.append(b);
+      });
+      document.getElementById('popupTitle').textContent = `📍 ${cur.name} Overview & Marine Conditions`;
+    }
+
+    async function applyHeaderMms(pl, run, pre) {
+      const d = await getMms(pl.mms);
+      if (run !== weatherRun) return;
       const cur = d && d.current;
       if (!cur || !(mmsAgeMin(cur.time) < 120)) return;
       const icon = MMS_ICONS[cur.icon] || '🌤️';
       const desc = esc(cur.description || '');
-      document.getElementById('weatherContent').innerHTML = `${icon} <strong>${Math.round(cur.temperature)}°C</strong> • ${desc}`;
+      document.getElementById('weatherContent').innerHTML = pre + `${icon} <strong>${Math.round(cur.temperature)}°C</strong> • ${desc}`;
       document.getElementById('weatherWidget').title = cur.attribution || 'Maldives Meteorological Service';
       document.getElementById('popupMainIcon').textContent = icon;
       document.getElementById('popupTemp').textContent = `${Math.round(cur.temperature)}°C`;
@@ -2183,6 +2233,11 @@
     }
 
     async function fetchWeather() {
+      const pl = currentWeatherPlace();
+      const run = ++weatherRun;
+      renderPlacePicker();
+      const pre = `<span style="color: var(--text-sub);">${esc(pl.name)} ·</span> `;
+      const suf = pl.mms ? '' : ' · model';
       const now = new Date();
       const options = { day: 'numeric', month: 'long', timeZone: 'Indian/Maldives' };
       document.getElementById('popupDate').textContent = `Today ${now.toLocaleDateString('en-US', options)}`;
@@ -2191,11 +2246,12 @@
       const isNightNow = currentHour >= 18 || currentHour < 6;
 
       try {
-        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=-0.3&longitude=73.42&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&_nocache=${Date.now()}`, { cache: 'no-store' });
+        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&_nocache=${Date.now()}`, { cache: 'no-store' });
         
         if (!weatherRes.ok) throw new Error("Weather HTTP error");
         
         const weatherData = await weatherRes.json();
+        if (run !== weatherRun) return;
         
         const temp = Math.round(weatherData.current.temperature_2m);
         const humidity = weatherData.current.relative_humidity_2m;
@@ -2204,7 +2260,7 @@
         
         const { icon, condition } = describeWeather(code, isNightNow);
 
-        document.getElementById('weatherContent').innerHTML = `${icon} <strong>${temp}°C</strong> • ${condition}`;
+        document.getElementById('weatherContent').innerHTML = pre + `${icon} <strong>${temp}°C</strong> • ${condition}${suf}`;
 
         document.getElementById('popupMainIcon').textContent = icon;
         document.getElementById('popupTemp').textContent = `${temp}°C`;
@@ -2251,11 +2307,13 @@
         document.getElementById('forecastGrid').innerHTML = '';
       }
 
-      await applyHeaderMms();
+      await applyHeaderMms(pl, run, pre);
+      if (run !== weatherRun) return;
 
       try {
-        const marineRes = await fetch('https://marine-api.open-meteo.com/v1/marine?latitude=-0.3&longitude=73.42&current=sea_level_height_msl,wave_height,wave_period&timezone=auto');
+        const marineRes = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${pl.lat}&longitude=${pl.lon}&current=sea_level_height_msl,wave_height,wave_period&timezone=auto`);
         const marineData = await marineRes.json();
+        if (run !== weatherRun) return;
         
         const seaLevel = marineData.current ? marineData.current.sea_level_height_msl : undefined;
         const waveHeight = marineData.current ? marineData.current.wave_height : undefined;
@@ -2425,6 +2483,7 @@
       if (!bar || !document.body.classList.contains('wall-mode')) return;
       bar.classList.remove('hide');
       clearTimeout(wallPingTimer);
+      if (window.matchMedia('(hover: none)').matches) return;
       wallPingTimer = setTimeout(() => bar.classList.add('hide'), 3500);
     }
 
@@ -2455,7 +2514,6 @@
       if (!card) return;
       e.stopPropagation();
       e.preventDefault();
-      if (wallTapRevealed) { wallTapRevealed = false; return; } // first tap just brings the bar back
       openCustomFullscreen(parseInt(card.id.replace('card-', ''), 10));
     }, true);
 
@@ -2463,12 +2521,6 @@
       if (e.key === 'Escape' && document.body.classList.contains('wall-mode') && activeFsCam === null && !document.fullscreenElement) exitWall();
     }, true);
 
-    let wallTapRevealed = false;
-    document.addEventListener('pointerdown', e => {
-      const bar = document.getElementById('wall-bar');
-      wallTapRevealed = e.pointerType === 'touch' && document.body.classList.contains('wall-mode') &&
-        bar && bar.classList.contains('hide');
-    }, { capture: true, passive: true });
     ['mousemove', 'pointerdown', 'touchstart'].forEach(ev => document.addEventListener(ev, wallPing, { passive: true }));
     window.addEventListener('resize', () => { if (document.body.classList.contains('wall-mode')) layoutWall(); });
 
@@ -2691,19 +2743,24 @@
     let currentTourStep = 0;
     const tourSteps = [
       {
-        title: "Welcome to Fuvahmulah City Cams!",
-        body: "Explore live feeds from around the island in real-time, complete with local weather and marine forecasts.",
+        title: "Welcome to Maldives Live Cams!",
+        body: "Explore live feeds from islands across the Maldives in real time, with weather and warnings from the Maldives Meteorological Service.",
         target: null
       },
       {
-        title: "Island-Wide Weather & Marine Data",
-        body: "Click here anytime to view the 6-day general island forecast, sea level, wave height, and wave period.",
+        title: "Island Weather & Marine Data",
+        body: "Click here anytime for the forecast, sea level, wave height and wave period. Use the island buttons to switch between Fuvahmulah, Malé and more.",
         target: "weatherWidget"
       },
       {
         title: "Interactive Map & Live Rain Radar",
-        body: "Click Map View to see camera marker positions around Fuvahmulah alongside real-time live rain radar overlays.",
+        body: "Click Map View to see where every camera is, alongside real-time live rain radar overlays.",
         target: "mapViewBtn"
+      },
+      {
+        title: "Multiview Wall",
+        body: "Click Multiview to see every camera on one screen, like a CCTV wall. Click any camera to enlarge it, or use Fullscreen for the whole wall.",
+        target: "multiviewBtn"
       },
       {
         title: () => layoutMode() === 'phone' ? "Theme & Guide" : "Layout & Theme Controls",
@@ -2721,8 +2778,8 @@
         target: "tour-step-maplink"
       },
       {
-        title: "Hyper-Local Spot Weather & 24h Trends",
-        body: "Click the weather badge on any camera card to view spot-specific rain rates and 24-hour interactive trend graphs for that camera's location.",
+        title: "Live Weather & Warnings",
+        body: "Each camera's weather tag shows current rain and wind from the Maldives Meteorological Service, with a coloured dot when a warning applies. Click it for details and 24-hour trend graphs.",
         target: "rain-badge-1"
       },
       {
